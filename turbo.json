@@ -16,7 +16,8 @@
     "APPLE_CLIENT_SECRET",
     "APPLE_APP_BUNDLE_IDENTIFIER",
     "RESEND_API_KEY",
-    "EMAIL_FROM"
+    "EMAIL_FROM",
+    "ENRICHLAYER_API_KEY"
   ],
 
   "tasks": {

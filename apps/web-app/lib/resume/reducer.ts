@@ -1,6 +1,7 @@
 import { arrayMove } from "@dnd-kit/sortable"
 
 import { createBlock, createElement, RESUME_DATA_VERSION } from "./default-state"
+import type { ProfileImport } from "./linkedin-import"
 import { MAX_PAGE_MARGIN, MIN_PAGE_MARGIN } from "./page-layout"
 import { clampTextSizeOffset, DEFAULT_TEXT_SIZE_OFFSET } from "./text-size"
 import type { Block, ContentElement, LinkItem, PersonalInfo, ResumeData, ThemeId } from "./types"
@@ -26,6 +27,7 @@ export type ResumeAction =
   | { type: "SET_THEME"; themeId: ThemeId }
   | { type: "SET_PAGE_MARGIN"; margin: number }
   | { type: "SET_TEXT_SIZE_OFFSET"; offset: number }
+  | { type: "IMPORT_PROFILE"; data: ProfileImport }
   | { type: "LOAD_STATE"; data: ResumeData }
   | { type: "RESET"; data: ResumeData }
 
@@ -185,6 +187,26 @@ export function resumeReducer(state: ResumeData, action: ResumeAction): ResumeDa
 
     case "SET_TEXT_SIZE_OFFSET":
       return { ...state, textSizeOffset: clampTextSizeOffset(action.offset) }
+
+    case "IMPORT_PROFILE": {
+      // Append-only: never overwrite anything the user has already written.
+      const personal = { ...state.personal }
+      for (const [key, value] of Object.entries(action.data.personal) as [
+        keyof ProfileImport["personal"],
+        string,
+      ][]) {
+        if (value && !personal[key].trim()) personal[key] = value
+      }
+      const existingUrls = new Set(personal.links.map((l) => l.url.trim().replace(/\/+$/, "").toLowerCase()))
+      const newLinks = action.data.links.filter(
+        (l) => !existingUrls.has(l.url.trim().replace(/\/+$/, "").toLowerCase()),
+      )
+      return {
+        ...state,
+        personal: { ...personal, links: [...personal.links, ...newLinks] },
+        blocks: [...state.blocks, ...action.data.blocks],
+      }
+    }
 
     case "LOAD_STATE":
       return normalizeLoaded(action.data)

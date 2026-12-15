@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react"
 
+import { LinkedInImport } from "@/components/resume/linkedin-import"
 import { LinkListEditor } from "@/components/resume/link-list-editor"
 import { PhotoUpload } from "@/components/resume/photo-upload"
 import { useResumeDispatch, useResumeState } from "@/lib/resume/context"
@@ -24,6 +25,8 @@ export function PersonalForm() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
+      <LinkedInImport className="self-start" />
+
       <div className="flex items-start gap-4">
         <PhotoUpload className="shrink-0" />
 
