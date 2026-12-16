@@ -25,11 +25,26 @@ export function LinkedInImport({ className }: { className?: string }) {
   const [url, setUrl] = React.useState("")
   const [status, setStatus] = React.useState<Status>({ kind: "idle" })
 
+  // null while unknown; checked each time the popover opens.
+  const [used, setUsed] = React.useState<boolean | null>(null)
+
   const loading = status.kind === "loading"
   const normalized = normalizeLinkedInProfileUrl(url)
+  const blocked = used === true
+
+  async function checkUsed() {
+    try {
+      const res = await fetch("/api/linkedin", { cache: "no-store" })
+      if (!res.ok) return
+      const body = (await res.json()) as { used?: boolean }
+      setUsed(Boolean(body.used))
+    } catch {
+      // Leave it unknown; the server still enforces the limit on POST.
+    }
+  }
 
   async function runImport() {
-    if (!normalized || loading) return
+    if (!normalized || loading || blocked) return
     setStatus({ kind: "loading" })
     try {
       const res = await fetch("/api/linkedin", {
@@ -38,12 +53,14 @@ export function LinkedInImport({ className }: { className?: string }) {
         body: JSON.stringify({ url: normalized }),
       })
       const body = (await res.json().catch(() => ({}))) as { profile?: LinkedInProfile; error?: string }
+      if (res.status === 409) setUsed(true)
       if (!res.ok || !body.profile) {
         setStatus({ kind: "error", message: body.error ?? `Import failed (${res.status})` })
         return
       }
       const data = profileToImport(body.profile)
       dispatch({ type: "IMPORT_PROFILE", data })
+      setUsed(true)
       const sections = data.blocks.length
       setStatus({
         kind: "done",
@@ -63,7 +80,10 @@ export function LinkedInImport({ className }: { className?: string }) {
         // Keep the popover open while a (paid) request is in flight.
         if (!next && loading) return
         setOpen(next)
-        if (next) setStatus({ kind: "idle" })
+        if (next) {
+          setStatus({ kind: "idle" })
+          void checkUsed()
+        }
       }}
     >
       <PopoverTrigger
@@ -80,6 +100,7 @@ export function LinkedInImport({ className }: { className?: string }) {
       <PopoverContent align="start" className="w-80">
         <p className="text-xs text-muted-foreground">
           Paste a public LinkedIn profile URL. Imported sections are added to the end of your resume.
+          You can import once per account.
         </p>
         <div className="flex items-center gap-1.5">
           <Input
@@ -95,14 +116,14 @@ export function LinkedInImport({ className }: { className?: string }) {
             placeholder="linkedin.com/in/your-name"
             aria-invalid={url.trim() !== "" && !normalized}
             className="h-7 flex-1 text-xs"
-            disabled={loading}
+            disabled={loading || blocked}
             autoFocus
           />
           <Button
             type="button"
             size="sm"
             className="h-7 px-2 text-xs"
-            disabled={!normalized || loading}
+            disabled={!normalized || loading || blocked}
             onClick={() => void runImport()}
           >
             {loading ? <Loader2 className="size-3.5 animate-spin" /> : "Import"}
@@ -111,6 +132,9 @@ export function LinkedInImport({ className }: { className?: string }) {
         {loading && <FieldDescription>Fetching profile. This can take up to a minute…</FieldDescription>}
         {status.kind === "error" && <FieldDescription className="text-destructive">{status.message}</FieldDescription>}
         {status.kind === "done" && <FieldDescription>{status.message}</FieldDescription>}
+        {blocked && status.kind === "idle" && (
+          <FieldDescription>You&apos;ve already used your LinkedIn import on this account.</FieldDescription>
+        )}
       </PopoverContent>
     </Popover>
   )

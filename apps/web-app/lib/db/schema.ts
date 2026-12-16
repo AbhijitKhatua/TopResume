@@ -104,6 +104,19 @@ export const resume = pgTable(
   (t) => ({ byUser: uniqueIndex("resume_user_id_unique").on(t.userId) }),
 )
 
+/**
+ * One LinkedIn import per user (each lookup spends a paid provider credit).
+ * The primary key on `userId` makes claiming the slot an atomic
+ * `INSERT … ON CONFLICT DO NOTHING`; a failed lookup deletes the row again.
+ */
+export const linkedinImport = pgTable("linkedin_import", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  profileUrl: text("profile_url").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+})
+
 export type User = typeof user.$inferSelect
 export type Account = typeof account.$inferSelect
 export type Session = typeof session.$inferSelect
