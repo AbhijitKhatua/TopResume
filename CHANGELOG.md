@@ -1,3 +1,10 @@
+# [1.3.0](https://github.com/AbhijitKhatua/TopResume/compare/v1.2.0...v1.3.0) (2026-12-16)
+
+
+### Features
+
+* limit LinkedIn import to once per user ([b63176c](https://github.com/AbhijitKhatua/TopResume/commit/b63176c0e09307f4a35abaec6ff1b528b1006e22))
+
 # [1.2.0](https://github.com/AbhijitKhatua/TopResume/compare/v1.1.2...v1.2.0) (2026-12-15)
 
 
