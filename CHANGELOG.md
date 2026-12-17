@@ -1,3 +1,10 @@
+## [1.3.1](https://github.com/AbhijitKhatua/TopResume/compare/v1.3.0...v1.3.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* don't overwrite the saved resume after a failed load ([bf00e38](https://github.com/AbhijitKhatua/TopResume/commit/bf00e380e9d7b588062386befda327b757db0bfb))
+
 # [1.3.0](https://github.com/AbhijitKhatua/TopResume/compare/v1.2.0...v1.3.0) (2026-12-16)
 
 
