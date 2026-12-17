@@ -7,7 +7,11 @@ import { useResumeDispatch, useResumeState } from "./context"
 import { createDefaultResumeData } from "./default-state"
 import type { ResumeData } from "./types"
 
-export type SaveStatus = "idle" | "loading" | "saving" | "saved" | "error"
+/**
+ * `load-error`: the initial DB load failed. The local cache is shown, but
+ * autosave stays off so it can't overwrite the real (unloaded) resume.
+ */
+export type SaveStatus = "idle" | "loading" | "saving" | "saved" | "error" | "load-error"
 
 export interface ResumeSyncState {
   status: SaveStatus
@@ -76,12 +80,13 @@ export function useResumeDbSync(): ResumeSyncState {
           setStatus("saved")
         }
       } catch {
-        // Don't trap the user on the loader if the DB is unreachable; fall back
-        // to the local cache and surface the error in the status indicator.
+        // Don't trap the user on the loader if the DB is unreachable: show the
+        // local cache instead. Leave `loadedRef` unset so autosave stays off --
+        // the cache may be stale or a blank default, and saving it would
+        // overwrite the user's real resume in the DB. Reloading retries.
         if (!cancelled) {
-          loadedRef.current = true
           setReady(true)
-          setStatus("error")
+          setStatus("load-error")
         }
       }
     })()

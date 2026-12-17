@@ -14,6 +14,11 @@ export function SaveStatus() {
     saving: { icon: <Loader2 className="size-3.5 animate-spin" />, label: "Saving…", cls: "text-muted-foreground" },
     saved: { icon: <Check className="size-3.5" />, label: "Saved", cls: "text-muted-foreground" },
     error: { icon: <CloudOff className="size-3.5" />, label: "Save failed", cls: "text-destructive" },
+    "load-error": {
+      icon: <CloudOff className="size-3.5" />,
+      label: "Couldn't load. Not saving; reload to retry",
+      cls: "text-destructive",
+    },
   }[status]
 
   return (
