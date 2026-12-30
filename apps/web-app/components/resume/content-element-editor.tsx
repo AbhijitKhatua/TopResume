@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useSortable } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { Copy, GripVertical, Tag, Trash2 } from "lucide-react"
+import { ArrowDown, ArrowUp, Copy, GripVertical, Tag, Trash2 } from "lucide-react"
 import type { Editor } from "@tiptap/react"
 
 import { ElementEditor } from "@/components/resume/editors/element-editor"
@@ -22,11 +22,21 @@ import { cn } from "@workspace/ui/lib/utils"
 export function ContentElementEditor({
   blockId,
   element,
+  autoFocus,
+  onRemove,
+  onMoveUp,
+  onMoveDown,
   onFocusEditor,
   onFocusTag,
 }: {
   blockId: string
   element: ContentElement
+  /** Set on an element the user just added, so they can type right away. */
+  autoFocus?: boolean
+  onRemove: () => void
+  /** Omitted when the element is already first / last in its block. */
+  onMoveUp?: () => void
+  onMoveDown?: () => void
   onFocusEditor?: (editor: Editor, elementId: string) => void
   /** Reports focus on the tag field so the shared font controls can target it. */
   onFocusTag?: (elementId: string) => void
@@ -148,6 +158,14 @@ export function ContentElementEditor({
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
+              <DropdownMenuItem disabled={!onMoveUp} onClick={onMoveUp}>
+                <ArrowUp className="size-3.5" />
+                Move up
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={!onMoveDown} onClick={onMoveDown}>
+                <ArrowDown className="size-3.5" />
+                Move down
+              </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => dispatch({ type: "DUPLICATE_ELEMENT", blockId, elementId: element.id })}
               >
@@ -156,7 +174,7 @@ export function ContentElementEditor({
               </DropdownMenuItem>
               <DropdownMenuItem
                 variant="destructive"
-                onClick={() => dispatch({ type: "REMOVE_ELEMENT", blockId, elementId: element.id })}
+                onClick={onRemove}
               >
                 <Trash2 className="size-3.5" />
                 Delete element
@@ -165,6 +183,7 @@ export function ContentElementEditor({
           </DropdownMenu>
           <ElementEditor
             element={element}
+            autoFocus={autoFocus}
             onChange={(contentJSON) => patchElement({ contentJSON })}
             onFocus={(editor) => onFocusEditor?.(editor, element.id)}
           />

@@ -46,6 +46,7 @@ export function RichTextField({
   content,
   onChange,
   extensions,
+  autoFocus = false,
   fontFamily,
   fontSize,
   className,
@@ -55,6 +56,7 @@ export function RichTextField({
   content: JSONContent
   onChange: (json: JSONContent) => void
   extensions: AnyExtension[]
+  autoFocus?: boolean
   fontFamily?: string
   fontSize?: string
   className?: string
@@ -64,6 +66,7 @@ export function RichTextField({
   const editor = useEditor({
     extensions,
     content,
+    autofocus: autoFocus,
     immediatelyRender: false,
     onUpdate: ({ editor }) => onChange(stripTrailingEmptyJSON(editor.getJSON())),
     onFocus: ({ editor }) => onFocus?.(editor),

@@ -42,6 +42,7 @@
   #resume-preview > .flex {
     display: block !important;
     gap: 0 !important;
+    zoom: 1 !important;
   }
 
   /* Each A4 sheet the app paginated becomes exactly one physical printed page.

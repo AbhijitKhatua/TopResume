@@ -3,6 +3,7 @@
 import * as React from "react"
 
 import { useResumeState } from "@/lib/resume/context"
+import { toLinkUrl } from "@/lib/resume/link-url"
 import { photoSrc } from "@/lib/resume/photo"
 import {
   HEADER_DETAIL_FONT_SIZE,
@@ -67,7 +68,7 @@ export function PersonalHeaderPreview() {
             .map((l, i) => (
               <React.Fragment key={l.id}>
                 {i > 0 && " · "}
-                <a href={l.url} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                <a href={toLinkUrl(l.url) || undefined} target="_blank" rel="noopener noreferrer" className="hover:underline">
                   {l.label || l.url}
                 </a>
               </React.Fragment>

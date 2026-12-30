@@ -109,7 +109,8 @@ export function PhotoUpload({ className }: { className?: string }) {
         onClick={() => inputRef.current?.click()}
         disabled={busy}
         className="group relative size-24 overflow-hidden rounded-full border-2 border-dashed border-border bg-muted transition-colors hover:border-primary disabled:opacity-70"
-        aria-label="Upload photo"
+        aria-label={src ? "Change photo" : "Upload photo"}
+        title={src ? "Change photo" : "Upload photo"}
       >
         {busy ? (
           <span className="flex size-full items-center justify-center text-muted-foreground">
@@ -139,7 +140,12 @@ export function PhotoUpload({ className }: { className?: string }) {
         type="file"
         accept="image/*"
         className="hidden"
-        onChange={(e) => handleFile(e.target.files?.[0])}
+        onChange={(e) => {
+          const file = e.target.files?.[0]
+          // Clear it so picking the same file again (e.g. after an error) still fires.
+          e.target.value = ""
+          void handleFile(file)
+        }}
       />
     </div>
   )

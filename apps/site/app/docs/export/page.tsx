@@ -19,7 +19,7 @@ export default function DocsExport() {
       <p>
         <strong>Download PDF</strong>{" "}
         opens your browser&apos;s print dialog aimed at the live preview. Choose <em>Save as PDF</em> as the
-        destination and save. Each page of the preview becomes exactly one A4
+        destination and save. The file is named after you. Each page of the preview becomes exactly one A4
         page in the file — no stray blank pages, no clipped content.
       </p>
 

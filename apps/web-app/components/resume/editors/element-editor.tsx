@@ -17,10 +17,12 @@ import { RichTextField } from "./rich-text-field"
  */
 export function ElementEditor({
   element,
+  autoFocus,
   onChange,
   onFocus,
 }: {
   element: ContentElement
+  autoFocus?: boolean
   onChange: (contentJSON: ContentElement["contentJSON"]) => void
   onFocus?: (editor: Editor) => void
 }) {
@@ -31,6 +33,7 @@ export function ElementEditor({
       content={element.contentJSON}
       onChange={onChange}
       extensions={extensions}
+      autoFocus={autoFocus}
       fontFamily={element.fontFamily}
       fontSize={element.fontSize}
       onFocus={onFocus}

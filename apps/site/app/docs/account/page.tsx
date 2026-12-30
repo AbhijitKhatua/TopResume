@@ -32,7 +32,8 @@ export default function DocsAccount() {
       <p>
         There is no save button. Every edit — typing, reordering blocks,
         switching themes — is saved to your account automatically, with a save
-        indicator in the sidebar showing the sync state. Open the builder on
+        indicator in the top bar showing the sync state. If a save fails you can
+        retry it from there. Open the builder on
         another device, sign in, and your resume is already there.
       </p>
 

@@ -73,7 +73,7 @@ function ResetPasswordForm() {
             <Label htmlFor="confirm">Confirm password</Label>
             <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={pending}>
             {pending ? "Saving…" : "Reset password"}
           </Button>

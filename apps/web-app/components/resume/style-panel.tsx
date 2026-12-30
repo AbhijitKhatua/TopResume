@@ -27,6 +27,7 @@ export function StylePanel() {
           </span>
         </div>
         <Slider
+          aria-label="Text size"
           value={[textSizeOffset]}
           min={MIN_TEXT_SIZE_OFFSET}
           max={MAX_TEXT_SIZE_OFFSET}
@@ -37,8 +38,7 @@ export function StylePanel() {
           }}
         />
         <p className="text-xs text-muted-foreground">
-          Grows or shrinks every heading, entry and date on the resume together, keeping their
-          relative sizes — a 12px date next to 14px body text becomes 13px and 15px at +1.
+          Grows or shrinks all text together. Handy for fitting everything on one page.
         </p>
       </div>
 
@@ -48,6 +48,7 @@ export function StylePanel() {
           <span className="text-xs text-muted-foreground">{pageMargin}px</span>
         </div>
         <Slider
+          aria-label="Page margin"
           value={[pageMargin]}
           min={MIN_PAGE_MARGIN}
           max={MAX_PAGE_MARGIN}
@@ -67,6 +68,7 @@ export function StylePanel() {
           <button
             key={theme.id}
             type="button"
+            aria-pressed={isActive}
             onClick={() => dispatch({ type: "SET_THEME", themeId: theme.id })}
             className={cn(
               "flex items-center gap-3 rounded-lg border p-2.5 text-left transition-colors hover:bg-secondary/60",

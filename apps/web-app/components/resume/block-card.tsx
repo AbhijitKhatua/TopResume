@@ -11,14 +11,15 @@ import {
 } from "@dnd-kit/core"
 import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { AlignStartVertical, ChevronDown, ChevronRight, GripVertical, Plus, Trash2, AlignEndVertical } from "lucide-react"
+import { ChevronDown, ChevronRight, GripVertical, PanelLeft, PanelRight, Plus, Trash2 } from "lucide-react"
 import { useEditorState, type Editor } from "@tiptap/react"
 
 import { ContentElementEditor } from "@/components/resume/content-element-editor"
 import { FontPicker } from "@/components/resume/font-picker"
 import { RichTextToolbar } from "@/components/resume/rich-text-toolbar"
 import { useResumeDispatch } from "@/lib/resume/context"
-import type { Block } from "@/lib/resume/types"
+import { createElement } from "@/lib/resume/default-state"
+import type { Block, ContentElement } from "@/lib/resume/types"
 import { MAX_ELEMENTS_PER_BLOCK } from "@/lib/resume/types"
 import {
   AlertDialog,
@@ -43,6 +44,8 @@ import {
 } from "@workspace/ui/components/select"
 import { cn } from "@workspace/ui/lib/utils"
 
+const UNDO_TIMEOUT_MS = 10_000
+
 const FONT_SIZES = ["12px", "13px", "14px", "16px", "18px", "20px", "24px", "28px"]
 
 // Sentinel for the "follow the theme size" option in the size selector.
@@ -61,12 +64,58 @@ type ActiveTarget =
   | { kind: "tag"; elementId: string }
   | null
 
-export function BlockCard({ block }: { block: Block }) {
+export function BlockCard({
+  block,
+  autoFocusTitle = false,
+}: {
+  block: Block
+  /** Set on a section the user just added, so they can name it right away. */
+  autoFocusTitle?: boolean
+}) {
   const dispatch = useResumeDispatch()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: block.id,
   })
   const [collapsed, setCollapsed] = React.useState(false)
+  const [addedElementId, setAddedElementId] = React.useState<string | null>(null)
+  const [removed, setRemoved] = React.useState<{ element: ContentElement; index: number } | null>(null)
+
+  const titleRef = React.useRef<HTMLInputElement>(null)
+  React.useEffect(() => {
+    if (!autoFocusTitle) return
+    titleRef.current?.focus()
+    titleRef.current?.select()
+  }, [autoFocusTitle])
+
+  React.useEffect(() => {
+    if (!removed) return
+    const timeout = window.setTimeout(() => setRemoved(null), UNDO_TIMEOUT_MS)
+    return () => window.clearTimeout(timeout)
+  }, [removed])
+
+  function addElement() {
+    const element = createElement()
+    setAddedElementId(element.id)
+    dispatch({ type: "ADD_ELEMENT", blockId: block.id, element })
+  }
+
+  function removeElement(element: ContentElement, index: number) {
+    setRemoved({ element, index })
+    dispatch({ type: "REMOVE_ELEMENT", blockId: block.id, elementId: element.id })
+  }
+
+  function undoRemove() {
+    if (!removed) return
+    dispatch({ type: "RESTORE_ELEMENT", blockId: block.id, ...removed })
+    setRemoved(null)
+  }
+
+  function moveElement(index: number, by: 1 | -1) {
+    const activeId = block.elements[index]?.id
+    const overId = block.elements[index + by]?.id
+    if (activeId && overId) dispatch({ type: "REORDER_ELEMENTS", blockId: block.id, activeId, overId })
+  }
+
   // The shared font/format controls act on whichever field last had focus: a
   // rich-text editor (style the selection) or an element's tag input (style the
   // whole tag). `null` means nothing is focused, so the controls are disabled.
@@ -170,7 +219,7 @@ export function BlockCard({ block }: { block: Block }) {
         <button
           type="button"
           className="cursor-grab touch-none text-muted-foreground hover:text-foreground active:cursor-grabbing"
-          aria-label="Drag to reorder"
+          aria-label={`Reorder ${block.title || "section"}`}
           {...attributes}
           {...listeners}
         >
@@ -182,7 +231,10 @@ export function BlockCard({ block }: { block: Block }) {
           aria-label={collapsed ? "Expand section" : "Collapse section"}
           aria-expanded={!collapsed}
           onClick={() => {
-            if (!collapsed) setActive(null)
+            if (!collapsed) {
+              setActive(null)
+              setAddedElementId(null)
+            }
             setCollapsed(!collapsed)
           }}
           data-no-print
@@ -190,14 +242,18 @@ export function BlockCard({ block }: { block: Block }) {
           {collapsed ? <ChevronRight className="size-4" /> : <ChevronDown className="size-4" />}
         </button>
         <Input
+          ref={titleRef}
+          aria-label="Section title"
           value={block.title}
           onChange={(e) => dispatch({ type: "UPDATE_BLOCK_TITLE", id: block.id, title: e.target.value })}
           placeholder="Section title"
-          className="h-full flex-1 border-none px-3 py-1.5 font-semibold shadow-none"
+          className="h-full flex-1 border-none px-1.5 py-1.5 font-semibold shadow-none"
         />
         <div className="flex overflow-hidden border">
           <button
             type="button"
+            aria-pressed={block.width === "full"}
+            title="Full page width"
             className={cn(
               "px-2 py-1 text-xs",
               block.width === "full" ? "bg-secondary font-medium" : "text-muted-foreground",
@@ -208,6 +264,8 @@ export function BlockCard({ block }: { block: Block }) {
           </button>
           <button
             type="button"
+            aria-pressed={block.width === "half"}
+            title="Half page width"
             className={cn(
               "border-l px-2 py-1 text-xs",
               block.width === "half" ? "bg-secondary font-medium" : "text-muted-foreground",
@@ -222,6 +280,7 @@ export function BlockCard({ block }: { block: Block }) {
             <button
               type="button"
               aria-label="Align left half"
+              title="Left column"
               aria-pressed={(block.align ?? "left") === "left"}
               className={cn(
                 "px-1.5 py-1",
@@ -229,11 +288,12 @@ export function BlockCard({ block }: { block: Block }) {
               )}
               onClick={() => dispatch({ type: "SET_BLOCK_ALIGN", id: block.id, align: "left" })}
             >
-              <AlignStartVertical className="size-3.5" />
+              <PanelLeft className="size-3.5" />
             </button>
             <button
               type="button"
               aria-label="Align right half"
+              title="Right column"
               aria-pressed={block.align === "right"}
               className={cn(
                 "border-l px-1.5 py-1",
@@ -241,7 +301,7 @@ export function BlockCard({ block }: { block: Block }) {
               )}
               onClick={() => dispatch({ type: "SET_BLOCK_ALIGN", id: block.id, align: "right" })}
             >
-              <AlignEndVertical className="size-3.5" />
+              <PanelRight className="size-3.5" />
             </button>
           </div>
         )}
@@ -332,11 +392,15 @@ export function BlockCard({ block }: { block: Block }) {
               strategy={verticalListSortingStrategy}
             >
               <div className="flex flex-col gap-2">
-                {block.elements.map((element) => (
+                {block.elements.map((element, index) => (
                   <ContentElementEditor
                     key={element.id}
                     blockId={block.id}
                     element={element}
+                    autoFocus={element.id === addedElementId}
+                    onRemove={() => removeElement(element, index)}
+                    onMoveUp={index > 0 ? () => moveElement(index, -1) : undefined}
+                    onMoveDown={index < block.elements.length - 1 ? () => moveElement(index, 1) : undefined}
                     onFocusEditor={(editor, elementId) => setActive({ kind: "editor", editor, elementId })}
                     onFocusTag={(elementId) => setActive({ kind: "tag", elementId })}
                   />
@@ -345,12 +409,23 @@ export function BlockCard({ block }: { block: Block }) {
             </SortableContext>
           </DndContext>
 
+          <div role="status" data-no-print>
+            {removed && (
+              <div className="mt-2 flex items-center justify-between bg-muted px-2 py-1 text-xs">
+                Element deleted
+                <button type="button" className="font-medium underline underline-offset-4" onClick={undoRemove}>
+                  Undo
+                </button>
+              </div>
+            )}
+          </div>
+
           {canAddElement && (
             <div data-no-print>
               <button
                 type="button"
                 className="mt-1 inline-flex items-center gap-1 px-2 py-1 text-xs text-muted-foreground hover:bg-secondary"
-                onClick={() => dispatch({ type: "ADD_ELEMENT", blockId: block.id })}
+                onClick={addElement}
               >
                 <Plus className="size-3.5" />
                 Add element

@@ -2,9 +2,11 @@
 
 import * as React from "react"
 import { useRouter } from "next/navigation"
-import { LogOut } from "lucide-react"
+import { useTheme } from "next-themes"
+import { LogOut, Moon, Sun } from "lucide-react"
 
 import { signOut, useSession } from "@/lib/auth/client"
+import { useResumeSync } from "@/lib/resume/sync-context"
 import { clearResumeStorage } from "@/lib/resume/use-local-storage-sync"
 import { Button } from "@workspace/ui/components/button"
 
@@ -18,10 +20,18 @@ function initialsFrom(name?: string | null, email?: string | null): string {
 export function UserMenu() {
   const router = useRouter()
   const { data: session, isPending } = useSession()
+  const { flush } = useResumeSync()
+  const { resolvedTheme, setTheme } = useTheme()
+  const isDark = resolvedTheme === "dark"
   const [signingOut, setSigningOut] = React.useState(false)
 
   async function handleSignOut() {
     setSigningOut(true)
+    // Signing out drops the local copy too, so get pending edits saved first.
+    if (!(await flush()) && !window.confirm("Your latest changes couldn't be saved. Sign out and lose them?")) {
+      setSigningOut(false)
+      return
+    }
     await signOut()
     // Drop the cached resume so it can't flash for the next account on this browser.
     clearResumeStorage()
@@ -60,7 +70,19 @@ export function UserMenu() {
         variant="ghost"
         size="icon"
         className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
+        aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+        title={isDark ? "Light mode (D)" : "Dark mode (D)"}
+        onClick={() => setTheme(isDark ? "light" : "dark")}
+      >
+        {isDark ? <Sun className="size-4" /> : <Moon className="size-4" />}
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        className="size-8 shrink-0 text-muted-foreground hover:text-foreground"
         aria-label="Sign out"
+        title="Sign out"
         disabled={signingOut}
         onClick={handleSignOut}
       >

@@ -50,6 +50,21 @@ export function ResumePreview() {
     state.textSizeOffset,
   )
 
+  // Shrink the sheets to fit a pane narrower than A4 instead of cutting them off.
+  // Only the visible pages are zoomed: the measuring clone has to stay full size.
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const [zoom, setZoom] = React.useState(1)
+  React.useLayoutEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const observer = new ResizeObserver(() => {
+      // Zero while printing, when the shell around this collapses.
+      if (root.clientWidth > 0) setZoom(Math.min(1, root.clientWidth / A4_WIDTH_PX))
+    })
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
+
   // Paint the theme background onto the page itself. `sidebar` themes keep a
   // white page (their color lives in the header band), while flat/gradient/
   // geometric themes render their fill/pattern across the whole sheet.
@@ -83,7 +98,7 @@ export function ResumePreview() {
   } as React.CSSProperties
 
   return (
-    <div id="resume-preview" className={theme.canvasClassName} style={themeStyle}>
+    <div ref={rootRef} id="resume-preview" className={theme.canvasClassName} style={themeStyle}>
       <div
         ref={measureRef}
         aria-hidden
@@ -112,7 +127,7 @@ export function ResumePreview() {
         </div>
       </div>
 
-      <div className="flex flex-col items-center gap-6">
+      <div className="flex flex-col items-center gap-6" style={{ zoom }}>
         {pages.map((pageRows, i) => (
           <ResumePage
             key={i}

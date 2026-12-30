@@ -24,7 +24,8 @@ export default function DocsBlocks() {
         </li>
         <li>
           <strong>Reorder</strong> — drag the grip handle (⠿) at a block&apos;s
-          top-left. The preview reorders live.
+          top-left, or focus the handle and use Space and the arrow keys. The
+          preview reorders live.
         </li>
         <li>
           <strong>Collapse</strong> — the chevron next to the grip folds a
@@ -33,7 +34,8 @@ export default function DocsBlocks() {
         </li>
         <li>
           <strong>Delete</strong> — the trash icon removes the block and its
-          content.
+          content. Deleting a single element from its menu can be undone for a
+          few seconds afterwards.
         </li>
       </ul>
 

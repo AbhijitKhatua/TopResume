@@ -100,7 +100,7 @@ function SignInForm() {
         </div>
         {notice && !error && <p className="text-sm text-muted-foreground">{notice}</p>}
         {error && (
-          <p className="text-sm text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             {error}{" "}
             <Link
               href={email ? `/forgot-password?email=${encodeURIComponent(email)}` : "/forgot-password"}

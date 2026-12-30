@@ -1,6 +1,6 @@
 import { arrayMove } from "@dnd-kit/sortable"
 
-import { createBlock, createElement, RESUME_DATA_VERSION } from "./default-state"
+import { RESUME_DATA_VERSION } from "./default-state"
 import type { ProfileImport } from "./linkedin-import"
 import { MAX_PAGE_MARGIN, MIN_PAGE_MARGIN } from "./page-layout"
 import { clampTextSizeOffset, DEFAULT_TEXT_SIZE_OFFSET } from "./text-size"
@@ -13,13 +13,14 @@ export type ResumeAction =
   | { type: "ADD_LINK" }
   | { type: "UPDATE_LINK"; id: string; patch: Partial<LinkItem> }
   | { type: "REMOVE_LINK"; id: string }
-  | { type: "ADD_BLOCK" }
+  | { type: "ADD_BLOCK"; block: Block }
   | { type: "REMOVE_BLOCK"; id: string }
   | { type: "UPDATE_BLOCK_TITLE"; id: string; title: string }
   | { type: "SET_BLOCK_WIDTH"; id: string; width: "full" | "half" }
   | { type: "SET_BLOCK_ALIGN"; id: string; align: "left" | "right" }
   | { type: "REORDER_BLOCKS"; activeId: string; overId: string }
-  | { type: "ADD_ELEMENT"; blockId: string }
+  | { type: "ADD_ELEMENT"; blockId: string; element: ContentElement }
+  | { type: "RESTORE_ELEMENT"; blockId: string; element: ContentElement; index: number }
   | { type: "REMOVE_ELEMENT"; blockId: string; elementId: string }
   | { type: "DUPLICATE_ELEMENT"; blockId: string; elementId: string }
   | { type: "REORDER_ELEMENTS"; blockId: string; activeId: string; overId: string }
@@ -103,7 +104,7 @@ export function resumeReducer(state: ResumeData, action: ResumeAction): ResumeDa
       }
 
     case "ADD_BLOCK":
-      return { ...state, blocks: [...state.blocks, createBlock()] }
+      return { ...state, blocks: [...state.blocks, action.block] }
 
     case "REMOVE_BLOCK":
       return { ...state, blocks: state.blocks.filter((block) => block.id !== action.id) }
@@ -130,7 +131,7 @@ export function resumeReducer(state: ResumeData, action: ResumeAction): ResumeDa
         blocks: updateBlock(state.blocks, action.blockId, (b) =>
           b.elements.length >= MAX_ELEMENTS_PER_BLOCK
             ? b
-            : { ...b, elements: [...b.elements, createElement()] },
+            : { ...b, elements: [...b.elements, action.element] },
         ),
       }
 
@@ -140,6 +141,15 @@ export function resumeReducer(state: ResumeData, action: ResumeAction): ResumeDa
         blocks: updateBlock(state.blocks, action.blockId, (b) => ({
           ...b,
           elements: b.elements.filter((el) => el.id !== action.elementId),
+        })),
+      }
+
+    case "RESTORE_ELEMENT":
+      return {
+        ...state,
+        blocks: updateBlock(state.blocks, action.blockId, (b) => ({
+          ...b,
+          elements: [...b.elements.slice(0, action.index), action.element, ...b.elements.slice(action.index)],
         })),
       }
 

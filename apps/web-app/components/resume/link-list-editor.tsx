@@ -1,67 +1,73 @@
 "use client"
 
+import * as React from "react"
 import { Plus, X } from "lucide-react"
 
 import { useResumeDispatch, useResumeState } from "@/lib/resume/context"
+import { toLinkUrl } from "@/lib/resume/link-url"
 import { Button } from "@workspace/ui/components/button"
 import { FieldDescription } from "@workspace/ui/components/field"
 import { Input } from "@workspace/ui/components/input"
 
-// Links are meant to carry a full address (`https://…`), which is what browsers
-// require to autolink and what the PDF export turns into an anchor href.
-function isValidLinkUrl(url: string) {
-  if (!url) return true
-  try {
-    const parsed = new URL(url)
-    return parsed.protocol === "http:" || parsed.protocol === "https:"
-  } catch {
-    return false
-  }
-}
-
-
 export function LinkListEditor() {
   const { personal } = useResumeState()
   const dispatch = useResumeDispatch()
+  // A half-typed address is always invalid, so hold the error until focus leaves.
+  const [editingId, setEditingId] = React.useState<string | null>(null)
+
+  function handleUrlBlur(id: string, raw: string) {
+    setEditingId(null)
+    const url = toLinkUrl(raw)
+    if (url !== null && url !== raw) dispatch({ type: "UPDATE_LINK", id, patch: { url } })
+  }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col items-start gap-2">
       {personal.links.map((link) => {
-        const urlValid = isValidLinkUrl(link.url)
+        const invalid = editingId !== link.id && toLinkUrl(link.url) === null
+        const errorId = `link-error-${link.id}`
         return (
-          <div key={link.id} className="flex flex-col gap-1">
-            <div className="flex items-center gap-1">
+          <div key={link.id} className="flex w-full flex-col gap-1">
+            <div className="flex items-center gap-1.5">
               <Input
                 type="text"
                 value={link.label}
                 onChange={(e) => dispatch({ type: "UPDATE_LINK", id: link.id, patch: { label: e.target.value } })}
-                placeholder="Label"
-                className="h-7 w-20 border-none px-1 text-xs shadow-none"
-                data-no-print
+                placeholder="GitHub"
+                aria-label="Link label"
+                className="w-24 shrink-0"
                 maxLength={100}
               />
               <Input
-                type="url"
+                type="text"
+                inputMode="url"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={link.url}
                 onChange={(e) => dispatch({ type: "UPDATE_LINK", id: link.id, patch: { url: e.target.value } })}
-                placeholder="https://…"
-                className="h-7 w-40 border-none px-1 text-xs shadow-none"
-                maxLength={100}
-                aria-invalid={!urlValid}
+                onFocus={() => setEditingId(link.id)}
+                onBlur={(e) => handleUrlBlur(link.id, e.target.value)}
+                placeholder="github.com/jane"
+                aria-label="Link address"
+                aria-invalid={invalid}
+                aria-describedby={invalid ? errorId : undefined}
+                className="flex-1"
+                maxLength={500}
               />
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="icon-sm"
                 className="text-muted-foreground hover:text-destructive"
-                aria-label="Remove link"
+                aria-label={`Remove ${link.label || "link"}`}
                 onClick={() => dispatch({ type: "REMOVE_LINK", id: link.id })}
-                data-no-print
               >
                 <X className="size-3.5" />
-              </button>
+              </Button>
             </div>
-            {!urlValid && (
-              <FieldDescription className="px-1 text-destructive" data-no-print>
-                Enter a full URL, e.g. https://example.com
+            {invalid && (
+              <FieldDescription id={errorId} className="text-destructive">
+                That doesn&apos;t look like a web address. Try something like github.com/jane.
               </FieldDescription>
             )}
           </div>
@@ -71,9 +77,8 @@ export function LinkListEditor() {
         type="button"
         variant="ghost"
         size="sm"
-        className="h-7 gap-1 text-xs text-muted-foreground"
+        className="text-muted-foreground"
         onClick={() => dispatch({ type: "ADD_LINK" })}
-        data-no-print
       >
         <Plus className="size-3.5" />
         Add link
