@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/AbhijitKhatua/TopResume/compare/v1.3.1...v1.4.0) (2026-12-30)
+
+
+### Features
+
+* safer autosave, mobile layout, and smoother editing ([628da86](https://github.com/AbhijitKhatua/TopResume/commit/628da860e1edc7ee45063808b103d385c230a479))
+
 ## [1.3.1](https://github.com/AbhijitKhatua/TopResume/compare/v1.3.0...v1.3.1) (2026-12-17)
 
 
